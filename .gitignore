@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+
+# Environment and local config
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
+.pnpm-debug.log*
+npm-debug.log*
+
+# Editor/IDE
+.vscode/
