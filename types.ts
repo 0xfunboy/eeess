@@ -64,6 +64,71 @@ export interface SimulationMetrics {
   populationSpread: number;
 }
 
+// Backend entities
+export interface GlobalLiveState {
+  epochId: string | null;
+  week: string | null;
+  tick: number;
+  params: Record<string, number>;
+  metrics: {
+    survivors: number;
+    casualties: number;
+    divergence: number;
+    entropy: number;
+    efficiency: number;
+    emergenceScore: number;
+  };
+  lastUpdate: number;
+}
+
+export interface Epoch {
+  id: string;
+  week: string;
+  start_ts: number;
+  end_ts: number;
+  params_json: string;
+  status: string;
+  report_id?: string;
+}
+
+export interface Report {
+  id: string;
+  epoch_id: string;
+  content_md: string;
+  content_html?: string;
+  created_at: number;
+}
+
+export interface Finding {
+  id: string;
+  run_id?: string | null;
+  epoch_id: string;
+  score: number;
+  tags?: string | null;
+  evidence_json?: string | null;
+  oracle_verdict?: string | null;
+  created_at: number;
+}
+
+export interface RunRecord {
+  id: string;
+  user_id?: string | null;
+  epoch_id?: string | null;
+  config_json: string;
+  seed?: string | null;
+  start_ts: number;
+  end_ts?: number | null;
+  status: string;
+  created_at: number;
+  metrics?: Array<{ id?: number; run_id: string; ts: number; metrics_json: string }>;
+}
+
+export interface LeaderboardContributor {
+  id: string;
+  total_runs: number;
+  total_findings_score: number;
+}
+
 // Hive Specific Types
 export interface HiveIdentity {
   seed: string;

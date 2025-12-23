@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { HiveIdentity, HiveJobResult, SimulationConfig, GlobalHiveStats } from '../types';
-import { HiveService } from '../services/HiveService';
+import { HiveIdentity, HiveJobResult, SimulationConfig, GlobalHiveStats, LeaderboardContributor, Finding, LeaderboardEntry } from '../types';
+import { api } from '../services/api';
 
 const WORD_LIST = [
   'crystal', 'forest', 'echo', 'nebula', 'quantum', 'pulse', 'river', 'shadow', 
@@ -19,9 +19,10 @@ const HivePage: React.FC = () => {
   const [gpuLoad, setGpuLoad] = useState(0);
   const [results, setResults] = useState<HiveJobResult[]>([]);
   const [globalStats, setGlobalStats] = useState<GlobalHiveStats | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardContributor[]>([]);
+  const [feed, setFeed] = useState<Finding[]>([]);
   
   const miningIntervalRef = useRef<number | null>(null);
-  const hiveService = HiveService.getInstance();
 
   useEffect(() => {
     const saved = localStorage.getItem('hive_identity');
@@ -29,14 +30,40 @@ const HivePage: React.FC = () => {
       setIdentity(JSON.parse(saved));
     }
     
-    // Initial stats fetch
-    setGlobalStats(hiveService.getStats());
-    
-    // Stats update loop
     const statsTimer = setInterval(() => {
-      setGlobalStats(hiveService.getStats());
+      api.getLeaderboard().then(lb => {
+        setLeaderboard(lb);
+        const mapped: LeaderboardEntry[] = lb.map(item => ({
+          nodeId: item.id,
+          entropy: item.total_findings_score,
+          solutions: item.total_runs,
+          lastActive: Date.now()
+        }));
+        setGlobalStats({
+          totalSimulations: Math.max(1000, (mapped.length || 1) * 1000),
+          activeNodes: Math.max(mapped.length, 1),
+          agiProbability: 0.0004,
+          leaderboard: mapped
+        });
+      }).catch(() => {});
+      api.getFeed().then(setFeed).catch(() => {});
     }, 5000);
-    
+    api.getLeaderboard().then(lb => {
+      setLeaderboard(lb);
+      const mapped: LeaderboardEntry[] = lb.map(item => ({
+        nodeId: item.id,
+        entropy: item.total_findings_score,
+        solutions: item.total_runs,
+        lastActive: Date.now()
+      }));
+      setGlobalStats({
+        totalSimulations: Math.max(1000, (mapped.length || 1) * 1000),
+        activeNodes: Math.max(mapped.length, 1),
+        agiProbability: 0.0004,
+        leaderboard: mapped
+      });
+    }).catch(() => {});
+    api.getFeed().then(setFeed).catch(() => {});
     return () => clearInterval(statsTimer);
   }, []);
 
@@ -88,11 +115,8 @@ const HivePage: React.FC = () => {
         
         // Random chance to "finish" a simulation batch
         if (Math.random() > 0.985) {
-          // Get specific parameters from our "Backend Service"
-          const job = hiveService.getJobParameters();
-          
           const config: SimulationConfig = {
-            entropyMultiplier: Math.random() * (job.maxEntropy - job.minEntropy) + job.minEntropy,
+            entropyMultiplier: Math.random() * 2 + 0.5,
             cognitivePlasticity: Math.random() * 3 + 1,
             resourceScarcity: Math.random() * 0.8,
             mortalityRate: Math.random() * 2,
@@ -109,16 +133,24 @@ const HivePage: React.FC = () => {
 
           addLog(`Batch complete. Submitting discovery ${initialResult.hash} to Oracle...`);
           
-          // Submit to backend emulator
-          const finalResult = await hiveService.submitResult(identity.id, initialResult);
+          const finding = await api.submitFinding({
+            runId: null,
+            epochId: undefined,
+            score,
+            tags: ['hive', 'distributed'],
+            evidence: { config, hashes: hashesProcessed },
+            contributorId: identity.id
+          }).catch(() => null);
           
-          setResults(prev => [finalResult, ...prev].slice(0, 5));
+          setResults(prev => [initialResult, ...prev].slice(0, 5));
           
-          if (finalResult.oracleVerdict) {
-            addLog(`ORACLE VERDICT: "${finalResult.oracleVerdict}"`);
+          if (finding?.oracle_verdict) {
+            addLog(`ORACLE VERDICT: "${finding.oracle_verdict}"`);
           } else {
-            addLog(`Finding archived. Grid score: ${finalResult.score.toFixed(2)}`);
+            addLog(`Finding archived. Grid score: ${score.toFixed(2)}`);
           }
+          api.getLeaderboard().then(setLeaderboard).catch(() => {});
+          api.getFeed().then(setFeed).catch(() => {});
           
           // Update local identity totals
           const updatedIdentity = {

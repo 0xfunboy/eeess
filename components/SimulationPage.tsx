@@ -20,6 +20,7 @@ import {
   POPULATION_SIZE
 } from '../constants';
 import { GoogleGenAI } from "@google/genai";
+import { api } from '../services/api';
 
 const DEFAULT_CONFIG: SimulationConfig = {
   entropyMultiplier: 1.0,
@@ -40,6 +41,14 @@ const SimulationPage: React.FC = () => {
   const [report, setReport] = useState<string>("");
   const [geminiInsight, setGeminiInsight] = useState<string>("Phase: Stabilization. Waiting for process initiation.");
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+  const [runId, setRunId] = useState<string | null>(null);
+  const [contributorId] = useState<string>(() => {
+    const existing = localStorage.getItem('eeess_contributor');
+    if (existing) return existing;
+    const id = `anon-${Math.random().toString(16).slice(2, 10)}`;
+    localStorage.setItem('eeess_contributor', id);
+    return id;
+  });
   
   const timerRef = useRef<number | null>(null);
   const isRequestingRef = useRef(false);
@@ -80,7 +89,28 @@ const SimulationPage: React.FC = () => {
     setGeminiInsight("Parallel trials launched. Monitoring initial survival stabilization.");
     isRequestingRef.current = false;
     lastErrorTimeRef.current = 0;
-  }, []);
+    api.createRun({ config, userId: contributorId }).then(run => setRunId(run.id)).catch(() => {});
+  }, [config, contributorId]);
+
+  const persistRunOutcome = async (finalMetrics: SimulationMetrics[], status: string) => {
+    if (runId) {
+      try {
+        await api.closeRun(runId, { status, metrics: finalMetrics.map(m => ({ ts: m.time, metrics: m })) });
+        const last = finalMetrics[finalMetrics.length - 1];
+        if (last) {
+          await api.submitFinding({
+            runId,
+            score: last.identityDivergence || 0,
+            tags: ['user-run', 'divergence'],
+            evidence: last,
+            contributorId
+          });
+        }
+      } catch (e) {
+        console.error('Persist run outcome failed', e);
+      }
+    }
+  };
 
   const generateFinalReport = async (finalMetrics: SimulationMetrics[], finalAgents: AgentState[]) => {
     if (isRequestingRef.current) return;
@@ -90,6 +120,7 @@ const SimulationPage: React.FC = () => {
 
     if (Date.now() - lastErrorTimeRef.current < 60000) {
       setReport("All clones have died. Simulation failed: Total bio-energetic collapse. External analysis API is in cooldown. Preliminary data shows maximum identity divergence was achieved before termination.");
+      await persistRunOutcome(finalMetrics, 'completed');
       return;
     }
 
@@ -100,6 +131,7 @@ const SimulationPage: React.FC = () => {
       const ai = geminiApiKey ? new GoogleGenAI({ apiKey: geminiApiKey }) : null;
       if (!ai) {
         setReport("All clones have died. Simulation failed: External analysis skipped (Gemini API key not configured).");
+        await persistRunOutcome(finalMetrics, 'completed');
         return;
       }
 
@@ -128,9 +160,11 @@ const SimulationPage: React.FC = () => {
         contents: prompt
       });
       setReport(response.text || "All clones have died. Simulation failed: Data corruption occurred during report generation.");
+      await persistRunOutcome(finalMetrics, 'completed');
     } catch (e: any) {
       if (e?.message?.includes('429')) lastErrorTimeRef.current = Date.now();
       setReport("All clones have died. Simulation failed: Total population collapse due to thermodynamic depletion. Identity vectors remained partially differentiated at the moment of system termination.");
+      await persistRunOutcome(finalMetrics, 'failed');
     } finally {
       isRequestingRef.current = false;
     }
