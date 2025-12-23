@@ -30,7 +30,7 @@ A UI concept for a distributed participation layer: identity, node ID, local tel
 ### Requirements
 - Ubuntu / Linux
 - Node.js 23.3 (or any modern Node that supports Vite)
-- pnpm recommended (but npm works too)
+- pnpm recommended (required for backend install below)
 
 ### Install deps
 From the repo root:
@@ -48,6 +48,31 @@ pnpm dev --host 0.0.0.0 --port 5173
 ### Build + preview (production-like)
 pnpm build
 pnpm preview --host 0.0.0.0 --port 4173
+
+### Backend API + Worker (new)
+- Start locally: `pnpm dev:server` (listens on :8787)
+- The global rolling simulation runs inside the backend worker and pushes live updates via SSE `/api/stream`.
+- Persistence: `data/eeess.db` (SQLite via sql.js). Snapshots every 5 minutes.
+- Systemd service example (user): `~/.config/systemd/user/eeess-backend.service` (already installed on this machine).
+
+Key API routes
+- `GET /api/global/live` current global state
+- `GET /api/stream` SSE stream (1–2s cadence)
+- `GET /api/epochs` / `GET /api/epochs/:id`
+- `GET /api/reports` / `GET /api/reports/:id`
+- `POST /api/runs` (config, seed, userId, epochId?) → run_id
+- `GET /api/runs/:id`
+- `POST /api/runs/:id/close` (status, metrics[])
+- `POST /api/findings` (runId?, epochId?, score, tags[], evidence, contributorId)
+- `GET /api/leaderboard`
+- `GET /api/feed` (latest findings)
+
+Global worker behavior
+- Continuous “mother” simulation ticking every second.
+- Weekly epochs (ISO week). Auto-rotate when week ends; generates a markdown report and seeds the next epoch params.
+- EmergenceScore combines stability, entropy thresholding, divergence, and efficiency robustness.
+- Params auto-mutated per epoch based on findings (deterministic small deltas).
+- Snapshots to DB every 5 minutes.
 
 ---
 
