@@ -4,9 +4,8 @@ import PaperPage from './components/PaperPage';
 import SimulationPage from './components/SimulationPage';
 import HivePage from './components/HivePage';
 import LivePage from './components/LivePage';
-import ReportsPage from './components/ReportsPage';
 
-type Page = 'LIVE' | 'PAPER' | 'SIMULATION' | 'REPORTS' | 'HIVE';
+type Page = 'PAPER' | 'LIVE' | 'SIMULATION' | 'HIVE';
 type Theme = 'light' | 'dark';
 
 const App: React.FC = () => {
@@ -48,16 +47,6 @@ const App: React.FC = () => {
         <div className="flex items-center gap-4">
           <div className="flex gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-full">
             <button
-              onClick={() => setCurrentPage('LIVE')}
-              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                currentPage === 'LIVE'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              LIVE
-            </button>
-            <button
               onClick={() => setCurrentPage('PAPER')}
               className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 currentPage === 'PAPER'
@@ -68,6 +57,16 @@ const App: React.FC = () => {
               PAPER
             </button>
             <button
+              onClick={() => setCurrentPage('LIVE')}
+              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                currentPage === 'LIVE'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+              }`}
+            >
+              LIVE
+            </button>
+            <button
               onClick={() => setCurrentPage('SIMULATION')}
               className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 currentPage === 'SIMULATION'
@@ -76,16 +75,6 @@ const App: React.FC = () => {
               }`}
             >
               SIMULATION
-            </button>
-            <button
-              onClick={() => setCurrentPage('REPORTS')}
-              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                currentPage === 'REPORTS'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              REPORTS
             </button>
             <button
               onClick={() => setCurrentPage('HIVE')}
@@ -126,7 +115,6 @@ const App: React.FC = () => {
         {currentPage === 'LIVE' && <LivePage />}
         {currentPage === 'PAPER' && <PaperPage />}
         {currentPage === 'SIMULATION' && <SimulationPage />}
-        {currentPage === 'REPORTS' && <ReportsPage />}
         {currentPage === 'HIVE' && <HivePage />}
       </main>
 
