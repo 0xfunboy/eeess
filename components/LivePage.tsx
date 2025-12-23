@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, subscribeLive } from '../services/api';
 import { GlobalLiveState, Finding, Report } from '../types';
-import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 type MetricSample = { t: number; divergence: number; entropy: number; emergence: number };
 
@@ -39,32 +39,33 @@ const LivePage: React.FC = () => {
   const survivorGrid = useMemo(() => {
     const total = 72;
     const survivors = Math.min(total, Math.max(0, live?.metrics.survivors ?? total));
-    const cells = [];
-    for (let i = 0; i < total; i++) {
-      const alive = i < survivors;
-      cells.push(alive);
-    }
-    return cells;
+    return Array.from({ length: total }, (_, i) => i < survivors);
   }, [live]);
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-4">
-          <div>
-            <div className="text-xs uppercase font-bold text-slate-400">Global Rolling Simulation</div>
-            <div className="text-2xl font-black text-slate-800 dark:text-white">
-              {live?.week || 'Loading…'}
-            </div>
-            <div className="text-xs text-slate-500 mt-1">Epoch auto-rotates weekly; parameters drift slightly each epoch.</div>
+    <div className="p-6 max-w-[1600px] mx-auto space-y-6">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-6 transition-colors">
+        <div className="flex flex-wrap items-center justify-between gap-6 pb-4 border-b border-slate-50 dark:border-slate-800">
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              Global Live Experiment
+              <span className="text-[10px] px-2 py-0.5 rounded-full uppercase bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400">Rolling Epochs</span>
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Current epoch: {live?.week || 'Loading…'} — auto-rotates weekly with slight param drift.
+            </p>
           </div>
-          <div className="text-right">
-            <div className="text-xs uppercase font-bold text-slate-400">Global Tick</div>
-            <div className="text-3xl font-mono font-black text-indigo-600 dark:text-indigo-300">{live?.tick ?? '—'}</div>
-            <div className="text-[10px] text-slate-500">Last update {live ? `${Math.round((Date.now() - live.lastUpdate) / 1000)}s ago` : '—'}</div>
+          <div className="flex items-center gap-4">
+            <div className="text-right px-4 border-r border-slate-100 dark:border-slate-800">
+              <div className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Global Ticks</div>
+              <div className="text-2xl font-mono font-bold text-slate-800 dark:text-slate-100">{live?.tick ?? '—'}</div>
+              <div className="text-[10px] text-slate-500">Last update {live ? `${Math.round((Date.now() - live.lastUpdate) / 1000)}s ago` : '—'}</div>
+            </div>
           </div>
         </div>
+
         {error && <div className="text-sm text-red-500">{error}</div>}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Survivors', val: live?.metrics.survivors, color: 'text-emerald-500' },
@@ -79,95 +80,123 @@ const LivePage: React.FC = () => {
           ))}
         </div>
 
-        <div className="bg-slate-900 dark:bg-black rounded-xl p-4 shadow-inner">
-          <div className="flex justify-between text-xs text-slate-400 mb-2">
-            <div>Population Vitality Grid</div>
-            <div className="text-indigo-300">Alpha Leaders (conceptual): Human / Animal / ANN</div>
+        <div className="bg-slate-900 dark:bg-black rounded-2xl p-6 shadow-xl relative overflow-hidden transition-colors">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Population Vitality Map</h3>
+            <div className="text-[10px] text-slate-500 font-mono">Alpha Human Child / Canine Puppy / Artificial Neural Network</div>
           </div>
-          <div className="grid grid-cols-12 gap-1">
+          <div className="grid grid-cols-12 md:grid-cols-24 gap-1.5 min-h-[120px]">
             {survivorGrid.map((alive, idx) => (
-              <div key={idx} className={`h-3 rounded-sm ${alive ? 'bg-emerald-500' : 'bg-slate-700'} transition-all duration-200`} />
+              <div
+                key={idx}
+                className={`h-4 rounded-sm transition-all duration-300 ${alive ? 'bg-emerald-500' : 'bg-slate-700'}`}
+              />
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {['Human', 'Animal', 'ANN'].map(label => (
-            <div key={label} className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
-              <div className="flex items-center justify-between mb-2">
-                <div className="font-bold text-slate-800 dark:text-slate-100">Alpha {label}</div>
-                <div className="text-[10px] uppercase text-slate-400">Live</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            { type: 'Human Child', color: 'text-indigo-600 dark:text-indigo-400' },
+            { type: 'Canine Puppy', color: 'text-emerald-600 dark:text-emerald-400' },
+            { type: 'Artificial Neural Network', color: 'text-amber-600 dark:text-amber-400' }
+          ].map(agent => (
+            <div key={agent.type} className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col relative overflow-hidden transition-colors">
+              <div className="absolute top-0 right-0 px-3 py-1 bg-indigo-600 text-white text-[9px] font-bold uppercase tracking-tighter rounded-bl-lg">Alpha Leader</div>
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className={`font-bold text-lg ${agent.color}`}>{agent.type}</h3>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-tight bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                      Live
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-800 p-2 rounded-lg text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                  Epoch {live?.week || '—'}
+                </div>
               </div>
-              <div className="space-y-2 text-xs text-slate-500">
-                <div>Entropy tolerance: {live ? (live.metrics.entropy * 100).toFixed(1) + '%' : '—'}</div>
-                <div>Divergence: {live ? (live.metrics.divergence * 100).toFixed(1) + '%' : '—'}</div>
-                <div>Status: {live ? 'Evolving' : '—'}</div>
+              <div className="space-y-4 mb-6">
+                {[
+                  { l: 'Curiosity Choice', v: live ? live.metrics.entropy : 0.2, c: '#a855f7' },
+                  { l: 'Entropy Tolerance', v: live ? live.metrics.entropy : 0.2, c: '#f59e0b' }
+                ].map(bar => (
+                  <div key={bar.l}>
+                    <div className="flex justify-between text-[10px] font-bold mb-1 uppercase tracking-tight text-slate-400 dark:text-slate-500"><span>{bar.l}</span><span>{Math.round(bar.v * 100)}%</span></div>
+                    <div className="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden transition-colors"><div className="h-full transition-all duration-300" style={{ width: `${Math.min(100, bar.v * 100)}%`, backgroundColor: bar.c }}></div></div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-auto h-16 flex items-end gap-1">
+                {(live ? [live.metrics.divergence, live.metrics.entropy, live.metrics.emergenceScore] : [0.1, 0.2, 0.1]).map((val, idx) => (
+                  <div key={idx} className="flex-1 bg-slate-50 dark:bg-slate-800 rounded-t-sm relative overflow-hidden transition-colors">
+                    <div className="absolute bottom-0 left-0 w-full bg-indigo-200 dark:bg-indigo-500/40 transition-all duration-500" style={{ height: `${Math.abs(val) * 80}%` }}></div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
-        <div className="flex justify-between items-center mb-4">
-          <div className="text-xs font-bold uppercase text-slate-400">Epoch Trend</div>
-          <div className="text-xs text-slate-500">Params drift each epoch; no manual sliders here.</div>
-        </div>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={metricsHistory}>
-              <defs>
-                <linearGradient id="entropyFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25}/>
-                  <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="t" hide />
-              <YAxis stroke="#94a3b8" fontSize={10} />
-              <Tooltip />
-              <Legend />
-              <Area type="monotone" dataKey="divergence" name="Divergence" stroke="#a855f7" fill="none" strokeWidth={2}/>
-              <Area type="monotone" dataKey="entropy" name="Entropy" stroke="#6366f1" fill="url(#entropyFill)" strokeWidth={2}/>
-              <Area type="monotone" dataKey="emergence" name="Emergence Score" stroke="#10b981" fill="none" strokeWidth={2}/>
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-xs font-bold uppercase text-slate-400">Epoch Reports</div>
-        </div>
-        <div className="space-y-3">
-          {reports.map(rep => (
-            <div key={rep.id} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
-              <div className="flex justify-between items-center">
-                <div className="font-bold text-slate-800 dark:text-slate-100">Epoch {rep.epoch_id}</div>
-                <div className="text-xs text-slate-500">{new Date(rep.created_at).toLocaleString()}</div>
-              </div>
-              <div className="mt-2 text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">{rep.content_md}</div>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 space-y-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+            <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-6">Evolutionary Drift Analysis</h3>
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={metricsHistory}>
+                  <defs><linearGradient id="colorSpreadLive" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#ec4899" stopOpacity={0.2}/><stop offset="95%" stopColor="#ec4899" stopOpacity={0}/></linearGradient></defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="t" hide />
+                  <YAxis stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Legend verticalAlign="top" height={36}/>
+                  <Area type="monotone" name="Divergence" dataKey="divergence" stroke="#8b5cf6" strokeWidth={3} fill="none" />
+                  <Area type="monotone" name="Entropy" dataKey="entropy" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorSpreadLive)" />
+                  <Area type="monotone" name="Emergence" dataKey="emergence" stroke="#10b981" strokeWidth={2} fill="none" />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-          {reports.length === 0 && <div className="text-sm text-slate-500">No reports yet.</div>}
-        </div>
-      </div>
+          </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-xs font-bold uppercase text-slate-400">Live Event Feed</div>
-        </div>
-        <div className="space-y-2 max-h-[320px] overflow-y-auto">
-          {feed.length === 0 && <div className="text-sm text-slate-500">Waiting for findings…</div>}
-          {feed.map(item => (
-            <div key={item.id} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm flex justify-between">
-              <div>
-                <div className="font-bold text-slate-700 dark:text-slate-200">Score {item.score.toFixed(3)}</div>
-                <div className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</div>
-              </div>
-              <div className="text-xs text-right text-slate-500">{item.tags || ''}</div>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-xs font-bold uppercase text-slate-400">Epoch Reports</div>
             </div>
-          ))}
+            <div className="space-y-3">
+              {reports.map(rep => (
+                <div key={rep.id} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
+                  <div className="flex justify-between items-center">
+                    <div className="font-bold text-slate-800 dark:text-slate-100">Epoch {rep.epoch_id}</div>
+                    <div className="text-xs text-slate-500">{new Date(rep.created_at).toLocaleString()}</div>
+                  </div>
+                  <div className="mt-2 text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">{rep.content_md}</div>
+                </div>
+              ))}
+              {reports.length === 0 && <div className="text-sm text-slate-500">No reports yet.</div>}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-xs font-bold uppercase text-slate-400">Live Event Feed</div>
+            </div>
+            <div className="space-y-2 max-h-[320px] overflow-y-auto">
+              {feed.length === 0 && <div className="text-sm text-slate-500">Waiting for findings…</div>}
+              {feed.map(item => (
+                <div key={item.id} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm flex justify-between">
+                  <div>
+                    <div className="font-bold text-slate-700 dark:text-slate-200">Score {item.score.toFixed(3)}</div>
+                    <div className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</div>
+                  </div>
+                  <div className="text-xs text-right text-slate-500">{item.tags || ''}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
