@@ -372,8 +372,7 @@ Replace placeholders with:
 ---
 
 ## License
-Choose one:
-MIT / Apache-2.0 / Proprietary
+Eligible original material uses the [0xfunboy Non-Commercial License](LICENSE.md). See [LICENSING.md](LICENSING.md) for scope and third-party permissions.
 
 ---
 
