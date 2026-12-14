@@ -7,20 +7,20 @@
 </div>
 
 # eeess
-Entropy & Emergence Simulation Survival
 
-Interactive web lab that pairs a conceptual paper with a live agent-based simulation and a “Hive” distributed-grid concept UI.
+**Entropy & Emergence Simulation Survival** is an interactive lab for a
+question about exploration. When agents can meet their basic needs, how
+does taking risks affect the way their behavior diverges?
 
-This repository is a front-end prototype built to explore (and visually communicate) a single idea:
-Order stabilizes life. Voluntary engagement with entropy stabilizes mind and identity.
-
----
-
-## Project name
-Entropy & Emergence Simulation Survival
+The paper proposes a link between survival, voluntary exploration and identity.
+The [simulation](components/SimulationPage.tsx) lets you examine that hypothesis
+within a simplified model. Start with a baseline run, then increase scarcity
+while holding the other controls fixed. Compare survival and divergence at
+the same tick across several runs. Individual outcomes vary with random events.
 
 ## What this is
-eeess is a Vite + React + TypeScript webapp with three core views:
+
+The React and TypeScript app has three views.
 
 1. Paper
 A clean, readable “paper page” that states the thesis and frames the experiment.
@@ -40,28 +40,25 @@ A UI concept for a distributed participation layer: identity, node ID, local tel
 - Node.js 23.3 (or any modern Node that supports Vite)
 - pnpm recommended (required for backend install below)
 
-### Install deps
-From the repo root:
-pnpm install
+### Run locally
 
-### Run in dev
-pnpm dev
+Install dependencies once with `pnpm install`. Start the two processes
+from the repository root in separate terminals.
 
-Open:
-http://localhost:5173
+| Process | Command | Address |
+| --- | --- | --- |
+| [API and simulation worker](server/index.js) | `pnpm dev:server` | `http://localhost:8787/api/global/live` |
+| [Vite frontend](vite.config.ts) | `pnpm dev` | `http://localhost:5173` |
 
-### Expose on a server
-pnpm dev --host 0.0.0.0 --port 5173
+Vite forwards `/api` calls to the worker. To preview a production build,
+run `pnpm build` followed by `pnpm preview --port 4173`. A separate web
+server needs its own route to the API.
 
-### Build + preview (production-like)
-pnpm build
-pnpm preview --host 0.0.0.0 --port 4173
+### Backend API and worker
 
-### Backend API + Worker (new)
-- Start locally: `pnpm dev:server` (listens on :8787)
 - The global rolling simulation runs inside the backend worker and pushes live updates via SSE `/api/stream`.
 - Persistence: `data/eeess.db` (SQLite via sql.js). Snapshots every 5 minutes.
-- Systemd service example (user): `~/.config/systemd/user/eeess-backend.service` (already installed on this machine).
+- Systemd service example (user): `~/.config/systemd/user/eeess-backend.service`.
 
 Key API routes
 - `GET /api/global/live` current global state
